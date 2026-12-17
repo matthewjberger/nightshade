@@ -105,40 +105,40 @@ fn quat_slerp(a_in: vec4<f32>, b_in: vec4<f32>, t: f32) -> vec4<f32> {
     return quat_normalize(a * wa + b * wb);
 }
 
-fn sample_vec3(channel: AnimChannel, time: f32, fallback: vec4<f32>) -> vec4<f32> {
-    let count = channel.key_count;
+fn sample_vec3(channel_index: u32, time: f32, fallback: vec4<f32>) -> vec4<f32> {
+    let count = channels[channel_index].key_count;
     if (count == 0u) {
         return fallback;
     }
-    let stride = channel.output_stride;
+    let stride = channels[channel_index].output_stride;
     if (count == 1u) {
         let center = select(0u, 1u, stride == 3u);
-        return values[channel.output_offset + center];
+        return values[channels[channel_index].output_offset + center];
     }
-    let first_time = times[channel.input_offset];
-    let last_time = times[channel.input_offset + count - 1u];
+    let first_time = times[channels[channel_index].input_offset];
+    let last_time = times[channels[channel_index].input_offset + count - 1u];
     if (time <= first_time) {
         let center = select(0u, 1u, stride == 3u);
-        return values[channel.output_offset + center];
+        return values[channels[channel_index].output_offset + center];
     }
     if (time >= last_time) {
         let base = (count - 1u) * stride;
         let center = select(base, base + 1u, stride == 3u);
-        return values[channel.output_offset + center];
+        return values[channels[channel_index].output_offset + center];
     }
-    let key = find_key(channel.input_offset, count, time);
-    let key_time = times[channel.input_offset + key];
-    let next_time = times[channel.input_offset + key + 1u];
+    let key = find_key(channels[channel_index].input_offset, count, time);
+    let key_time = times[channels[channel_index].input_offset + key];
+    let next_time = times[channels[channel_index].input_offset + key + 1u];
     let dt = next_time - key_time;
     let local_t = (time - key_time) / dt;
 
-    if (channel.interpolation == INTERP_STEP) {
+    if (channels[channel_index].interpolation == INTERP_STEP) {
         let center = select(key, key * 3u + 1u, stride == 3u);
-        return values[channel.output_offset + center];
+        return values[channels[channel_index].output_offset + center];
     }
-    if (channel.interpolation == INTERP_CUBIC) {
-        let base0 = channel.output_offset + key * 3u;
-        let base1 = channel.output_offset + (key + 1u) * 3u;
+    if (channels[channel_index].interpolation == INTERP_CUBIC) {
+        let base0 = channels[channel_index].output_offset + key * 3u;
+        let base1 = channels[channel_index].output_offset + (key + 1u) * 3u;
         let p0 = values[base0 + 1u];
         let m0 = values[base0 + 2u] * dt;
         let p1 = values[base1 + 1u];
@@ -151,45 +151,45 @@ fn sample_vec3(channel: AnimChannel, time: f32, fallback: vec4<f32>) -> vec4<f32
         let h11 = t3 - t2;
         return p0 * h00 + m0 * h10 + p1 * h01 + m1 * h11;
     }
-    let a = values[channel.output_offset + key];
-    let b = values[channel.output_offset + key + 1u];
+    let a = values[channels[channel_index].output_offset + key];
+    let b = values[channels[channel_index].output_offset + key + 1u];
     return mix(a, b, local_t);
 }
 
-fn sample_quat(channel: AnimChannel, time: f32, fallback: vec4<f32>) -> vec4<f32> {
-    let count = channel.key_count;
+fn sample_quat(channel_index: u32, time: f32, fallback: vec4<f32>) -> vec4<f32> {
+    let count = channels[channel_index].key_count;
     if (count == 0u) {
         return fallback;
     }
-    let stride = channel.output_stride;
+    let stride = channels[channel_index].output_stride;
     if (count == 1u) {
         let center = select(0u, 1u, stride == 3u);
-        return quat_normalize(values[channel.output_offset + center]);
+        return quat_normalize(values[channels[channel_index].output_offset + center]);
     }
-    let first_time = times[channel.input_offset];
-    let last_time = times[channel.input_offset + count - 1u];
+    let first_time = times[channels[channel_index].input_offset];
+    let last_time = times[channels[channel_index].input_offset + count - 1u];
     if (time <= first_time) {
         let center = select(0u, 1u, stride == 3u);
-        return quat_normalize(values[channel.output_offset + center]);
+        return quat_normalize(values[channels[channel_index].output_offset + center]);
     }
     if (time >= last_time) {
         let base = (count - 1u) * stride;
         let center = select(base, base + 1u, stride == 3u);
-        return quat_normalize(values[channel.output_offset + center]);
+        return quat_normalize(values[channels[channel_index].output_offset + center]);
     }
-    let key = find_key(channel.input_offset, count, time);
-    let key_time = times[channel.input_offset + key];
-    let next_time = times[channel.input_offset + key + 1u];
+    let key = find_key(channels[channel_index].input_offset, count, time);
+    let key_time = times[channels[channel_index].input_offset + key];
+    let next_time = times[channels[channel_index].input_offset + key + 1u];
     let dt = next_time - key_time;
     let local_t = (time - key_time) / dt;
 
-    if (channel.interpolation == INTERP_STEP) {
+    if (channels[channel_index].interpolation == INTERP_STEP) {
         let center = select(key, key * 3u + 1u, stride == 3u);
-        return quat_normalize(values[channel.output_offset + center]);
+        return quat_normalize(values[channels[channel_index].output_offset + center]);
     }
-    if (channel.interpolation == INTERP_CUBIC) {
-        let base0 = channel.output_offset + key * 3u;
-        let base1 = channel.output_offset + (key + 1u) * 3u;
+    if (channels[channel_index].interpolation == INTERP_CUBIC) {
+        let base0 = channels[channel_index].output_offset + key * 3u;
+        let base1 = channels[channel_index].output_offset + (key + 1u) * 3u;
         let p0 = values[base0 + 1u];
         let m0 = values[base0 + 2u] * dt;
         let p1 = values[base1 + 1u];
@@ -202,29 +202,31 @@ fn sample_quat(channel: AnimChannel, time: f32, fallback: vec4<f32>) -> vec4<f32
         let h11 = t3 - t2;
         return quat_normalize(p0 * h00 + m0 * h10 + p1 * h01 + m1 * h11);
     }
-    let a = values[channel.output_offset + key];
-    let b = values[channel.output_offset + key + 1u];
+    let a = values[channels[channel_index].output_offset + key];
+    let b = values[channels[channel_index].output_offset + key + 1u];
     return quat_slerp(a, b, local_t);
 }
 
 fn sample_bone_local(
-    bone: AnimBone,
+    rest_translation: vec4<f32>,
+    rest_rotation: vec4<f32>,
+    rest_scale: vec4<f32>,
     channel_start: u32,
     channel_count: u32,
     time: f32,
 ) -> mat4x4<f32> {
-    var translation = bone.rest_translation;
-    var rotation = bone.rest_rotation;
-    var scale = bone.rest_scale;
+    var translation = rest_translation;
+    var rotation = rest_rotation;
+    var scale = rest_scale;
 
     for (var index = 0u; index < channel_count; index = index + 1u) {
-        let channel = channels[channel_start + index];
-        if (channel.property == PROPERTY_TRANSLATION) {
-            translation = sample_vec3(channel, time, bone.rest_translation);
-        } else if (channel.property == PROPERTY_ROTATION) {
-            rotation = sample_quat(channel, time, bone.rest_rotation);
-        } else if (channel.property == PROPERTY_SCALE) {
-            scale = sample_vec3(channel, time, bone.rest_scale);
+        let channel_index = channel_start + index;
+        if (channels[channel_index].property == PROPERTY_TRANSLATION) {
+            translation = sample_vec3(channel_index, time, rest_translation);
+        } else if (channels[channel_index].property == PROPERTY_ROTATION) {
+            rotation = sample_quat(channel_index, time, rest_rotation);
+        } else if (channels[channel_index].property == PROPERTY_SCALE) {
+            scale = sample_vec3(channel_index, time, rest_scale);
         }
     }
 
@@ -274,78 +276,124 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
     if (skeleton_index >= arrayLength(&skeletons)) {
         return;
     }
-    let skeleton = skeletons[skeleton_index];
 
-    for (var local = 0u; local < skeleton.bone_count; local = local + 1u) {
-        let bone = bones[skeleton.bone_start + local];
+    for (var local = 0u; local < skeletons[skeleton_index].bone_count; local = local + 1u) {
+        let bone_index = skeletons[skeleton_index].bone_start + local;
 
         var local_matrix = compose_matrix(
-            bone.rest_translation.xyz,
-            quat_normalize(bone.rest_rotation),
-            bone.rest_scale.xyz,
+            bones[bone_index].rest_translation.xyz,
+            quat_normalize(bones[bone_index].rest_rotation),
+            bones[bone_index].rest_scale.xyz,
         );
 
         var running_weight = 0.0;
-        for (var pose_index = 0u; pose_index < bone.pose_count; pose_index = pose_index + 1u) {
-            let clip = bone_clips[bone.pose_start + pose_index];
-            let runtime = clip_runtime[clip.runtime_index];
+        for (var pose_index = 0u; pose_index < bones[bone_index].pose_count; pose_index = pose_index + 1u) {
+            let clip_index = bones[bone_index].pose_start + pose_index;
+            let runtime = clip_runtime[bone_clips[clip_index].runtime_index];
             let weight = runtime.y;
             if (weight <= 0.0) {
                 continue;
             }
             let clip_matrix = sample_bone_local(
-                bone,
-                clip.channel_start,
-                clip.channel_count,
+                bones[bone_index].rest_translation, bones[bone_index].rest_rotation, bones[bone_index].rest_scale,
+                bone_clips[clip_index].channel_start,
+                bone_clips[clip_index].channel_count,
                 runtime.x,
             );
             let factor = weight / (running_weight + weight);
-            local_matrix = blend_local(local_matrix, clip_matrix, factor);
+            local_matrix = blend_local(
+                local_matrix[0],
+                local_matrix[1],
+                local_matrix[2],
+                local_matrix[3],
+                clip_matrix[0],
+                clip_matrix[1],
+                clip_matrix[2],
+                clip_matrix[3],
+                factor,
+            );
             running_weight = running_weight + weight;
         }
 
-        if ((bone.flags & 1u) != 0u) {
-            local_matrix[3] = vec4<f32>(bone.rest_translation.xyz, 1.0);
+        if ((bones[bone_index].flags & 1u) != 0u) {
+            local_matrix[3] = vec4<f32>(bones[bone_index].rest_translation.xyz, 1.0);
         }
 
-        for (var layer_index = 0u; layer_index < bone.layer_count; layer_index = layer_index + 1u) {
-            let layer = bone_clips[bone.layer_start + layer_index];
-            if (layer.channel_count == 0u) {
+        for (var layer_index = 0u; layer_index < bones[bone_index].layer_count; layer_index = layer_index + 1u) {
+            let layer_index_global = bones[bone_index].layer_start + layer_index;
+            if (bone_clips[layer_index_global].channel_count == 0u) {
                 continue;
             }
-            let runtime = clip_runtime[layer.runtime_index];
+            let runtime = clip_runtime[bone_clips[layer_index_global].runtime_index];
             if (runtime.y <= 0.0) {
                 continue;
             }
             let layer_weight = clamp(runtime.y, 0.0, 1.0);
             let layer_matrix = sample_bone_local(
-                bone,
-                layer.channel_start,
-                layer.channel_count,
+                bones[bone_index].rest_translation, bones[bone_index].rest_rotation, bones[bone_index].rest_scale,
+                bone_clips[layer_index_global].channel_start,
+                bone_clips[layer_index_global].channel_count,
                 runtime.x,
             );
-            if (layer.mode == 1u) {
+            if (bone_clips[layer_index_global].mode == 1u) {
                 let reference_matrix = sample_bone_local(
-                    bone,
-                    layer.reference_start,
-                    layer.reference_count,
+                    bones[bone_index].rest_translation, bones[bone_index].rest_rotation, bones[bone_index].rest_scale,
+                    bone_clips[layer_index_global].reference_start,
+                    bone_clips[layer_index_global].reference_count,
                     0.0,
                 );
-                local_matrix = apply_additive(local_matrix, layer_matrix, reference_matrix, layer_weight);
+                local_matrix = apply_additive(
+                    local_matrix[0],
+                    local_matrix[1],
+                    local_matrix[2],
+                    local_matrix[3],
+                    layer_matrix[0],
+                    layer_matrix[1],
+                    layer_matrix[2],
+                    layer_matrix[3],
+                    reference_matrix[0],
+                    reference_matrix[1],
+                    reference_matrix[2],
+                    reference_matrix[3],
+                    layer_weight,
+                );
             } else {
-                local_matrix = blend_local(local_matrix, layer_matrix, layer_weight);
+                local_matrix = blend_local(
+                    local_matrix[0],
+                    local_matrix[1],
+                    local_matrix[2],
+                    local_matrix[3],
+                    layer_matrix[0],
+                    layer_matrix[1],
+                    layer_matrix[2],
+                    layer_matrix[3],
+                    layer_weight,
+                );
             }
         }
 
-        var parent_world = skeleton.armature_root;
-        if (bone.parent_output_index >= 0) {
-            parent_world = bone_transforms[u32(bone.parent_output_index)];
+        var parent_world = skeletons[skeleton_index].armature_root;
+        if (bones[bone_index].parent_output_index >= 0) {
+            parent_world = bone_transforms[u32(bones[bone_index].parent_output_index)];
         }
-        bone_transforms[bone.output_index] = parent_world * local_matrix;
+        bone_transforms[bones[bone_index].output_index] = parent_world * local_matrix;
     }
 }
 
-fn blend_local(from_matrix: mat4x4<f32>, to_matrix: mat4x4<f32>, factor: f32) -> mat4x4<f32> {
+fn blend_local(
+    from_matrix0: vec4<f32>,
+    from_matrix1: vec4<f32>,
+    from_matrix2: vec4<f32>,
+    from_matrix3: vec4<f32>,
+    to_matrix0: vec4<f32>,
+    to_matrix1: vec4<f32>,
+    to_matrix2: vec4<f32>,
+    to_matrix3: vec4<f32>,
+    factor: f32,
+) -> mat4x4<f32> {
+    let from_matrix = mat4x4<f32>(from_matrix0, from_matrix1, from_matrix2, from_matrix3);
+    let to_matrix = mat4x4<f32>(to_matrix0, to_matrix1, to_matrix2, to_matrix3);
+
     let from_t = from_matrix[3].xyz;
     let to_t = to_matrix[3].xyz;
     let translation = mix(from_t, to_t, factor);
@@ -362,8 +410,8 @@ fn blend_local(from_matrix: mat4x4<f32>, to_matrix: mat4x4<f32>, factor: f32) ->
     );
     let scale = mix(from_scale, to_scale, factor);
 
-    let from_q = matrix_to_quat(from_matrix, from_scale);
-    let to_q = matrix_to_quat(to_matrix, to_scale);
+    let from_q = matrix_to_quat(from_matrix[0].xyz, from_matrix[1].xyz, from_matrix[2].xyz, from_scale);
+    let to_q = matrix_to_quat(to_matrix[0].xyz, to_matrix[1].xyz, to_matrix[2].xyz, to_scale);
     let rotation = quat_slerp(from_q, to_q, factor);
 
     return compose_matrix(translation, rotation, scale);
@@ -382,23 +430,32 @@ fn quat_conjugate(q: vec4<f32>) -> vec4<f32> {
     return vec4<f32>(-q.x, -q.y, -q.z, q.w);
 }
 
-fn matrix_scale(m: mat4x4<f32>) -> vec3<f32> {
-    return vec3<f32>(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
+fn matrix_scale(c0: vec3<f32>, c1: vec3<f32>, c2: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(length(c0), length(c1), length(c2));
 }
 
 fn apply_additive(
-    base: mat4x4<f32>,
-    layer: mat4x4<f32>,
-    reference: mat4x4<f32>,
+    base0: vec4<f32>, base1: vec4<f32>, base2: vec4<f32>, base3: vec4<f32>,
+    layer0: vec4<f32>, layer1: vec4<f32>, layer2: vec4<f32>, layer3: vec4<f32>,
+    reference0: vec4<f32>, reference1: vec4<f32>, reference2: vec4<f32>, reference3: vec4<f32>,
     weight: f32,
 ) -> mat4x4<f32> {
+    let base = mat4x4<f32>(base0, base1, base2, base3);
+    let layer = mat4x4<f32>(layer0, layer1, layer2, layer3);
+    let reference = mat4x4<f32>(reference0, reference1, reference2, reference3);
+
     let base_translation = base[3].xyz;
-    let base_scale = matrix_scale(base);
-    let layer_scale = matrix_scale(layer);
-    let reference_scale = matrix_scale(reference);
-    let base_rotation = matrix_to_quat(base, base_scale);
-    let layer_rotation = matrix_to_quat(layer, layer_scale);
-    let reference_rotation = matrix_to_quat(reference, reference_scale);
+    let base_scale = matrix_scale(base[0].xyz, base[1].xyz, base[2].xyz);
+    let layer_scale = matrix_scale(layer[0].xyz, layer[1].xyz, layer[2].xyz);
+    let reference_scale = matrix_scale(reference[0].xyz, reference[1].xyz, reference[2].xyz);
+    let base_rotation = matrix_to_quat(base[0].xyz, base[1].xyz, base[2].xyz, base_scale);
+    let layer_rotation = matrix_to_quat(layer[0].xyz, layer[1].xyz, layer[2].xyz, layer_scale);
+    let reference_rotation = matrix_to_quat(
+        reference[0].xyz,
+        reference[1].xyz,
+        reference[2].xyz,
+        reference_scale,
+    );
 
     let delta_translation = (layer[3].xyz - reference[3].xyz) * weight;
     let new_translation = base_translation + delta_translation;
@@ -413,10 +470,10 @@ fn apply_additive(
     return compose_matrix(new_translation, new_rotation, new_scale);
 }
 
-fn matrix_to_quat(m: mat4x4<f32>, scale: vec3<f32>) -> vec4<f32> {
-    let c0 = m[0].xyz / max(scale.x, 1e-8);
-    let c1 = m[1].xyz / max(scale.y, 1e-8);
-    let c2 = m[2].xyz / max(scale.z, 1e-8);
+fn matrix_to_quat(column0: vec3<f32>, column1: vec3<f32>, column2: vec3<f32>, scale: vec3<f32>) -> vec4<f32> {
+    let c0 = column0 / max(scale.x, 1e-8);
+    let c1 = column1 / max(scale.y, 1e-8);
+    let c2 = column2 / max(scale.z, 1e-8);
     let trace = c0.x + c1.y + c2.z;
     if (trace > 0.0) {
         let s = sqrt(trace + 1.0) * 2.0;
